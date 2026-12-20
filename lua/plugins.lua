@@ -252,20 +252,6 @@ require("lazy").setup({
     ft = { "markdown" },
     opts = {},
   },
-
-  -- Code action indicator (shows lightbulb in gutter when `gra` has actions)
-  {
-    "kosayoda/nvim-lightbulb",
-    event = "LspAttach",
-    opts = {
-      autocmd = { enabled = true },
-      sign = {
-        enabled = true,
-        text = "󰌵",
-        hl = "DiagnosticSignWarn",
-      },
-    },
-  },
 })
 
 -- --- Plugin keymaps and config ---
