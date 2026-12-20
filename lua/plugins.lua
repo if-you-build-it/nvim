@@ -1,0 +1,336 @@
+-- --- Bootstrap lazy.nvim ---
+local lazypath = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
+if not (vim.uv or vim.loop).fs_stat(lazypath) then
+  vim.fn.system({
+    "git",
+    "clone",
+    "--filter=blob:none",
+    "https://github.com/folke/lazy.nvim.git",
+    "--branch=stable",
+    lazypath,
+  })
+end
+vim.opt.rtp:prepend(lazypath)
+
+require("lazy").setup({
+  -- Colorscheme (variants: catppuccin-latte, catppuccin-frappe, catppuccin-macchiato, catppuccin-mocha)
+  {
+    "catppuccin/nvim",
+    name = "catppuccin",
+    lazy = false,
+    priority = 1000,
+    config = function()
+      require("catppuccin").setup({
+        custom_highlights = function(colors)
+          return {
+            Visual = { bg = colors.lavender, fg = colors.crust, bold = true },
+            VisualNOS = { bg = colors.lavender, fg = colors.crust, bold = true },
+            VM_Extend = { bg = colors.lavender, fg = colors.crust, bold = true },
+            VM_Cursor = { bg = colors.mauve, fg = colors.crust, bold = true },
+            VM_Insert = { bg = colors.lavender, fg = colors.crust },
+            VM_Mono = { bg = colors.peach, fg = colors.crust, bold = true },
+            MultiCursor = { link = "VM_Cursor" },
+            DiagnosticUnderlineError = { undercurl = true, sp = colors.red },
+            DiagnosticUnderlineWarn = { undercurl = true, sp = colors.yellow },
+            DiagnosticUnderlineInfo = { undercurl = true, sp = colors.sky },
+            DiagnosticUnderlineHint = { undercurl = true, sp = colors.teal },
+          }
+        end,
+      })
+      pcall(vim.cmd.colorscheme, "catppuccin-mocha")
+    end,
+  },
+
+  -- File explorer
+  {
+    "nvim-neo-tree/neo-tree.nvim",
+    branch = "v3.x",
+    dependencies = {
+      "nvim-lua/plenary.nvim",
+      "nvim-tree/nvim-web-devicons",
+      "MunifTanjim/nui.nvim",
+    },
+    config = function()
+      require("neo-tree").setup({
+        filesystem = {
+          follow_current_file = { enabled = true },
+          hijack_netrw_behavior = "open_default",
+          filtered_items = {
+            visible = true,
+            hide_dotfiles = false,
+            hide_gitignored = false,
+          },
+        },
+        window = {
+          mappings = {
+            ["l"] = "open",
+            ["h"] = "close_node",
+          },
+        },
+      })
+    end,
+  },
+
+  -- Fuzzy finder
+  {
+    "folke/snacks.nvim",
+    priority = 1000,
+    lazy = false,
+    opts = {
+      picker = {
+        sources = {
+          files = { hidden = true },
+          smart = { hidden = true },
+          grep = { hidden = true },
+        },
+      },
+    },
+  },
+
+  -- Surround
+  "tpope/vim-surround",
+
+  -- Multiple cursors
+  {
+    "mg979/vim-visual-multi",
+    init = function()
+      vim.g.VM_show_warnings = 0
+      vim.g.VM_maps = {
+        ["Find Under"] = "mc",
+        ["Find Subword Under"] = "mc",
+        ["Find Operator"] = "",
+        ["Skip Region"] = "mx",
+        ["Remove Region"] = "mp",
+      }
+    end,
+  },
+
+  -- Treesitter (syntax highlighting, code folding, text objects)
+  {
+    "nvim-treesitter/nvim-treesitter",
+    branch = "main",
+    lazy = false,
+    build = ":TSUpdate",
+    config = function()
+      if vim.fn.executable("tree-sitter") == 1 then
+        require("nvim-treesitter").install({
+          "rust", "toml", "lua", "vim", "vimdoc",
+          "typescript", "tsx", "javascript",
+          "markdown", "markdown_inline",
+        })
+      end
+    end,
+  },
+
+  -- Toggle terminal
+  {
+    "akinsho/toggleterm.nvim",
+    config = function()
+      require("toggleterm").setup({
+        direction = "float",
+        float_opts = { border = "rounded" },
+        auto_scroll = false,
+      })
+    end,
+  },
+
+  -- Auto-completion
+  {
+    "hrsh7th/nvim-cmp",
+    dependencies = {
+      "hrsh7th/cmp-nvim-lsp",
+      "hrsh7th/cmp-buffer",
+      "hrsh7th/cmp-path",
+      "L3MON4D3/LuaSnip",
+      "saadparwaiz1/cmp_luasnip",
+    },
+    config = function()
+      local cmp = require("cmp")
+      local luasnip = require("luasnip")
+      cmp.setup({
+        snippet = {
+          expand = function(args)
+            luasnip.lsp_expand(args.body)
+          end,
+        },
+        mapping = cmp.mapping.preset.insert({
+          ["<C-Space>"] = cmp.mapping.complete(),
+          ["<C-e>"] = cmp.mapping.abort(),
+          ["<CR>"] = cmp.mapping.confirm({ select = true }),
+          ["<Tab>"] = cmp.mapping(function(fallback)
+            if cmp.visible() then
+              cmp.confirm({ select = true })
+            elseif luasnip.expand_or_jumpable() then
+              luasnip.expand_or_jump()
+            else
+              fallback()
+            end
+          end, { "i", "s" }),
+          ["<S-Tab>"] = cmp.mapping(function(fallback)
+            if cmp.visible() then
+              cmp.select_prev_item()
+            elseif luasnip.jumpable(-1) then
+              luasnip.jump(-1)
+            else
+              fallback()
+            end
+          end, { "i", "s" }),
+        }),
+        sources = cmp.config.sources({
+          { name = "nvim_lsp" },
+          { name = "luasnip" },
+        }, {
+          { name = "buffer" },
+          { name = "path" },
+        }),
+      })
+    end,
+  },
+
+  -- Auto-pair brackets/quotes (must load after cmp to hook confirm_done)
+  {
+    "windwp/nvim-autopairs",
+    dependencies = { "hrsh7th/nvim-cmp" },
+    config = function()
+      local autopairs = require("nvim-autopairs")
+      autopairs.setup({ check_ts = true })
+      local ok_cmp_ap, cmp_ap = pcall(require, "nvim-autopairs.completion.cmp")
+      if ok_cmp_ap then
+        local ok_cmp, cmp = pcall(require, "cmp")
+        if ok_cmp then
+          cmp.event:on("confirm_done", cmp_ap.on_confirm_done())
+        end
+      end
+    end,
+  },
+
+  -- Git diff viewer
+  "sindrets/diffview.nvim",
+
+  -- Git signs in gutter
+  {
+    "lewis6991/gitsigns.nvim",
+    config = function()
+      require("gitsigns").setup()
+    end,
+  },
+
+  -- LSP call hierarchy viewer (telescope is here only for telescope-hierarchy)
+  {
+    "nvim-telescope/telescope.nvim",
+    dependencies = {
+      "nvim-lua/plenary.nvim",
+      "jmacadie/telescope-hierarchy.nvim",
+    },
+    cmd = "Telescope",
+    config = function()
+      require("telescope").load_extension("hierarchy")
+    end,
+  },
+
+  -- Statusline
+  {
+    "nvim-lualine/lualine.nvim",
+    dependencies = { "nvim-tree/nvim-web-devicons" },
+    config = function()
+      require("lualine").setup({
+        options = {
+          theme = "catppuccin-nvim",
+        },
+        sections = {
+          lualine_c = { { "filename", path = 2 } },
+          lualine_z = { "%l/%L" },
+        },
+      })
+    end,
+  },
+
+  -- Markdown rendering
+  {
+    "MeanderingProgrammer/render-markdown.nvim",
+    dependencies = { "nvim-treesitter/nvim-treesitter", "nvim-tree/nvim-web-devicons" },
+    ft = { "markdown" },
+    opts = {},
+  },
+
+  -- Code action indicator (shows lightbulb in gutter when `gra` has actions)
+  {
+    "kosayoda/nvim-lightbulb",
+    event = "LspAttach",
+    opts = {
+      autocmd = { enabled = true },
+      sign = {
+        enabled = true,
+        text = "󰌵",
+        hl = "DiagnosticSignWarn",
+      },
+    },
+  },
+})
+
+-- --- Plugin keymaps and config ---
+
+vim.keymap.set("n", "<leader>e", "<cmd>Neotree reveal<cr>", { desc = "Reveal in Neo-tree" })
+
+-- Snacks picker
+local noise_excludes = {
+  "**/tests/**",
+  "**/*_test.rs",
+  "**/benches/**",
+  "**/mock_*",
+  "**/mocks/**",
+  "**/mock/**",
+}
+
+vim.keymap.set("n", "<leader>ff", function() Snacks.picker.smart() end, { desc = "Smart find files" })
+vim.keymap.set("n", "<leader>fF", function()
+  Snacks.picker.smart({ exclude = noise_excludes })
+end, { desc = "Smart find files (no tests/mocks)" })
+vim.keymap.set("n", "<leader>fs", function()
+  Snacks.picker.buffers({ current = false })
+end, { desc = "Find buffers" })
+vim.keymap.set("n", "<leader>fg", function() Snacks.picker.grep() end, { desc = "Live grep" })
+vim.keymap.set("n", "<leader>fG", function()
+  Snacks.picker.grep({ exclude = noise_excludes })
+end, { desc = "Live grep (no tests/mocks)" })
+
+local project_markers = { "Cargo.toml", ".git", "package.json", "tsconfig.json", "jsconfig.json" }
+
+local function find_in_projects(opts)
+  opts = opts or {}
+  opts.cwd = vim.fn.expand("~/Projects")
+  opts.confirm = function(picker, item)
+    picker:close()
+    if not item then return end
+    local filepath = opts.cwd .. "/" .. item.file
+    local root = vim.fs.root(filepath, project_markers)
+    if root then
+      vim.cmd("cd " .. vim.fn.fnameescape(root))
+      vim.cmd("edit " .. vim.fn.fnameescape(filepath))
+      pcall(vim.cmd, "Neotree dir=" .. vim.fn.fnameescape(root))
+      return
+    end
+    vim.cmd("edit " .. vim.fn.fnameescape(filepath))
+  end
+  Snacks.picker.files(opts)
+end
+
+vim.keymap.set("n", "<leader>fp", function() find_in_projects() end, { desc = "Find in ~/Projects" })
+vim.keymap.set("n", "<leader>fP", function()
+  find_in_projects({ exclude = noise_excludes })
+end, { desc = "Find in ~/Projects (no tests/mocks)" })
+
+vim.keymap.set("n", "<leader>ci", "<cmd>Telescope hierarchy incoming_calls<cr>", { desc = "Incoming calls" })
+vim.keymap.set("n", "<leader>co", "<cmd>Telescope hierarchy outgoing_calls<cr>", { desc = "Outgoing calls" })
+
+-- Enable treesitter highlighting for supported filetypes
+vim.api.nvim_create_autocmd("FileType", {
+  group = vim.api.nvim_create_augroup("UserTreesitter", { clear = true }),
+  pattern = {
+    "rust", "toml", "lua", "vim", "markdown",
+    "typescript", "typescriptreact", "javascript", "javascriptreact",
+  },
+  callback = function(args)
+    pcall(vim.treesitter.start, args.buf)
+  end,
+})
