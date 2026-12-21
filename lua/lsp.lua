@@ -1,16 +1,16 @@
--- --- LSP server configs (vim.lsp.config, Neovim 0.11+) ---
+-- --- LSP server configs (vim.lsp.config + nvim-lspconfig, Neovim 0.13+) ---
 
 -- Extend LSP capabilities with completion support
 local ok_cmp_lsp, cmp_lsp = pcall(require, "cmp_nvim_lsp")
-local capabilities = ok_cmp_lsp and cmp_lsp.default_capabilities() or nil
+if ok_cmp_lsp then
+  vim.lsp.config("*", {
+    capabilities = cmp_lsp.default_capabilities(),
+  })
+end
 
 -- Rust (rust-analyzer)
 -- Install: rustup component add rust-analyzer (or: brew install rust-analyzer)
 vim.lsp.config("rust_analyzer", {
-  cmd = { "rust-analyzer" },
-  filetypes = { "rust" },
-  root_markers = { "Cargo.toml", "rust-project.json", ".git" },
-  capabilities = capabilities,
   settings = {
     ["rust-analyzer"] = {
       cargo = {
@@ -30,13 +30,6 @@ vim.lsp.enable("rust_analyzer")
 
 -- TypeScript / JavaScript (ts_ls)
 -- Install: npm install -g typescript typescript-language-server
-vim.lsp.config("ts_ls", {
-  cmd = { "typescript-language-server", "--stdio" },
-  filetypes = { "javascript", "javascriptreact", "typescript", "typescriptreact" },
-  root_markers = { "tsconfig.json", "jsconfig.json", "package.json", ".git" },
-  capabilities = capabilities,
-})
-
 vim.lsp.enable("ts_ls")
 
 -- Hover popup & diagnostic settings
@@ -77,7 +70,14 @@ vim.api.nvim_create_autocmd("LspAttach", {
     end, "LSP implementations (no tests/mocks)")
     map("<leader>id", vim.lsp.buf.hover, "LSP hover")
     map("<leader>ie", vim.diagnostic.open_float, "Line diagnostics")
-    map("<leader>ge", function() vim.diagnostic.jump({ count = 1, float = true }) end, "Next diagnostic")
+    map("<leader>ge", function()
+      vim.diagnostic.jump({
+        count = 1,
+        on_jump = function(_, bufnr)
+          vim.diagnostic.open_float({ bufnr = bufnr, scope = "cursor", focus = false })
+        end,
+      })
+    end, "Next diagnostic")
   end,
 })
 

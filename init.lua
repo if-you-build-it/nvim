@@ -12,6 +12,7 @@ vim.o.cursorline = true
 vim.o.signcolumn = "yes"
 vim.o.scrolloff = 5
 vim.o.autoread = true
+vim.o.undofile = true
 vim.o.expandtab = true
 vim.o.shiftwidth = 4
 vim.o.tabstop = 4
@@ -41,6 +42,7 @@ local function auto_save(buf)
     or vim.bo[buf].readonly
     or vim.b[buf].visual_multi
     or vim.bo[buf].buftype ~= ""
+    or vim.tbl_contains({ "gitcommit", "gitrebase" }, vim.bo[buf].filetype)
     or vim.api.nvim_buf_get_name(buf) == ""
   then
     return
@@ -83,14 +85,14 @@ vim.api.nvim_create_autocmd("TextYankPost", {
 
 -- --- Pure vim mappings (from .ideavimrc) ---
 vim.keymap.set("n", "U", "<C-r>")
-vim.keymap.set({ "n", "v", "x" }, "L", "$")
-vim.keymap.set({ "n", "v", "x" }, "H", "^")
-vim.keymap.set({ "n", "v", "x" }, "J", "5j")
-vim.keymap.set({ "n", "v", "x" }, "K", "5k")
-vim.keymap.set({ "n", "v" }, "<leader>p", '"0p')
-vim.keymap.set({ "n", "v" }, "<leader>P", '"0P')
-vim.keymap.set("v", "y", "ygv<Esc>")
-vim.keymap.set("v", "<leader>c", '"+y')
+vim.keymap.set({ "n", "x" }, "L", "$")
+vim.keymap.set({ "n", "x" }, "H", "^")
+vim.keymap.set({ "n", "x" }, "J", "5j")
+vim.keymap.set({ "n", "x" }, "K", "5k")
+vim.keymap.set({ "n", "x" }, "<leader>p", '"0p')
+vim.keymap.set({ "n", "x" }, "<leader>P", '"0P')
+vim.keymap.set("x", "y", "ygv<Esc>")
+vim.keymap.set("x", "<leader>c", '"+y')
 vim.keymap.set("n", "<Esc>", function()
   local closed = false
   for _, win in ipairs(vim.api.nvim_list_wins()) do
