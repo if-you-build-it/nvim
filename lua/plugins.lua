@@ -114,7 +114,7 @@ require("lazy").setup({
     config = function()
       if vim.fn.executable("tree-sitter") == 1 then
         require("nvim-treesitter").install({
-          "rust", "toml", "lua", "vim", "vimdoc",
+          "rust", "toml", "c_sharp", "xml", "lua", "vim", "vimdoc",
           "typescript", "tsx", "javascript",
           "markdown", "markdown_inline",
         })
@@ -251,6 +251,70 @@ require("lazy").setup({
     ft = { "markdown" },
     opts = {},
   },
+
+  -- .NET (solution/project management, Roslyn LSP, test runner, DAP integration)
+  {
+    "GustavEikaas/easy-dotnet.nvim",
+    dependencies = {
+      "nvim-lua/plenary.nvim",
+      "mfussenegger/nvim-dap",
+      "folke/snacks.nvim",
+    },
+    config = function()
+      require("easy-dotnet").setup({
+        picker = "snacks",
+        auto_bootstrap_namespace = {
+          type = "file_scoped",
+          enabled = true,
+        },
+        test_runner = {
+          mappings = {
+            -- Inside .cs buffers
+            run_test_from_buffer = { lhs = "<leader>tr", desc = "Run test under cursor" },
+            run_all_tests_from_buffer = { lhs = "<leader>tR", desc = "Run all tests in file" },
+            debug_test_from_buffer = { lhs = "<leader>td", desc = "Debug test under cursor" },
+            peek_stack_trace_from_buffer = { lhs = "<leader>tp", desc = "Peek test stack trace" },
+            -- Inside the test runner window
+            expand = { lhs = "l", desc = "Expand / toggle node" },
+            collapse_all = { lhs = "h", desc = "Collapse node" },
+            run = { lhs = "<CR>", desc = "Run selected test" },
+            run_all = { lhs = "<leader>tR", desc = "Run all tests" },
+            debug_test = { lhs = "<leader>td", desc = "Debug selected test" },
+            peek_stacktrace = { lhs = "<leader>tp", desc = "Peek stack trace" },
+            go_to_file = { lhs = "gd", desc = "Go to test file" },
+          },
+        },
+      })
+    end,
+  },
+
+  -- Debugging (DAP + UI)
+  {
+    "mfussenegger/nvim-dap",
+    dependencies = {
+      "rcarriga/nvim-dap-ui",
+      "nvim-neotest/nvim-nio",
+    },
+    keys = {
+      { "<leader>b", function() require("dap").toggle_breakpoint() end, desc = "Toggle breakpoint" },
+      { "<leader>dd", function() require("dap").continue() end, desc = "Debug start/continue" },
+      { "<leader>5", function() require("dap").continue() end, desc = "Debug continue" },
+      { "<leader>6", function() require("dap").step_over() end, desc = "Debug step over" },
+      { "<leader>7", function() require("dap").step_into() end, desc = "Debug step into" },
+      { "<leader>8", function() require("dap").step_out() end, desc = "Debug step out" },
+      { "<leader>dq", function() require("dap").terminate() end, desc = "Debug terminate" },
+      { "<leader>du", function() require("dapui").toggle() end, desc = "Toggle debug UI" },
+    },
+    config = function()
+      local dap = require("dap")
+      local dapui = require("dapui")
+      dapui.setup()
+
+      dap.listeners.after.event_initialized["dapui_config"] = function() dapui.open() end
+      dap.listeners.before.event_terminated["dapui_config"] = function() dapui.close() end
+      dap.listeners.before.event_exited["dapui_config"] = function() dapui.close() end
+    end,
+  },
 })
 
 -- --- Plugin keymaps and config ---
@@ -279,7 +343,20 @@ vim.keymap.set("n", "<leader>fG", function()
   Snacks.picker.grep({ exclude = noise_excludes })
 end, { desc = "Live grep (no tests/mocks)" })
 
-local project_markers = { "Cargo.toml", ".git", "package.json", "tsconfig.json", "jsconfig.json" }
+local exact_markers = {
+  ["Cargo.toml"] = true,
+  [".git"] = true,
+  ["package.json"] = true,
+  ["tsconfig.json"] = true,
+  ["jsconfig.json"] = true,
+}
+
+local function is_project_marker(name)
+  return exact_markers[name]
+    or name:match("%.sln$") ~= nil
+    or name:match("%.slnx$") ~= nil
+    or name:match("%.csproj$") ~= nil
+end
 
 local function find_in_projects(opts)
   opts = opts or {}
@@ -288,7 +365,7 @@ local function find_in_projects(opts)
     picker:close()
     if not item then return end
     local filepath = opts.cwd .. "/" .. item.file
-    local root = vim.fs.root(filepath, project_markers)
+    local root = vim.fs.root(filepath, is_project_marker)
     if root then
       vim.cmd("cd " .. vim.fn.fnameescape(root))
       vim.cmd("edit " .. vim.fn.fnameescape(filepath))
@@ -312,7 +389,7 @@ vim.keymap.set("n", "<leader>co", "<cmd>Telescope hierarchy outgoing_calls<cr>",
 vim.api.nvim_create_autocmd("FileType", {
   group = vim.api.nvim_create_augroup("UserTreesitter", { clear = true }),
   pattern = {
-    "rust", "toml", "lua", "vim", "markdown",
+    "rust", "toml", "cs", "xml", "lua", "vim", "markdown",
     "typescript", "typescriptreact", "javascript", "javascriptreact",
   },
   callback = function(args)
