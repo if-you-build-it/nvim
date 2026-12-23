@@ -319,7 +319,14 @@ require("lazy").setup({
 
 -- --- Plugin keymaps and config ---
 
-vim.keymap.set("n", "<leader>e", "<cmd>Neotree reveal<cr>", { desc = "Reveal in Neo-tree" })
+vim.keymap.set("n", "<leader>e", function()
+  require("neo-tree.command").execute({
+    action = "focus",
+    source = "filesystem",
+    reveal = true,
+    reveal_force_cwd = true,
+  })
+end, { desc = "Reveal in Neo-tree" })
 
 -- Snacks picker
 local noise_excludes = {
@@ -343,20 +350,68 @@ vim.keymap.set("n", "<leader>fG", function()
   Snacks.picker.grep({ exclude = noise_excludes })
 end, { desc = "Live grep (no tests/mocks)" })
 
-local exact_markers = {
+local function is_repo_or_sln_marker(name)
+  return name == ".git" or name:match("%.slnx?$") ~= nil
+end
+
+local project_fallback_markers = {
   ["Cargo.toml"] = true,
-  [".git"] = true,
   ["package.json"] = true,
   ["tsconfig.json"] = true,
   ["jsconfig.json"] = true,
 }
 
-local function is_project_marker(name)
-  return exact_markers[name]
-    or name:match("%.sln$") ~= nil
-    or name:match("%.slnx$") ~= nil
-    or name:match("%.csproj$") ~= nil
+local function is_project_fallback_marker(name)
+  return project_fallback_markers[name] or name:match("%.csproj$") ~= nil
 end
+
+local function find_project_root(filepath)
+  return vim.fs.root(filepath, is_repo_or_sln_marker)
+    or vim.fs.root(filepath, is_project_fallback_marker)
+end
+
+local projects_dir = vim.fs.normalize(vim.fn.expand("~/Projects")) .. "/"
+
+local function sync_project_root(filepath, force_open_neotree)
+  if filepath == "" or filepath:sub(1, #projects_dir) ~= projects_dir then
+    return
+  end
+  local root = find_project_root(filepath)
+  if not root then return end
+
+  local cwd = vim.fs.normalize(vim.fn.getcwd())
+  local root_norm = vim.fs.normalize(root)
+  if cwd == root_norm and not force_open_neotree then
+    return
+  end
+
+  vim.cmd("cd " .. vim.fn.fnameescape(root_norm))
+  vim.schedule(function()
+    local neotree_open = false
+    if package.loaded["neo-tree.sources.manager"] then
+      local state = require("neo-tree.sources.manager").get_state("filesystem")
+      neotree_open = state ~= nil and state.winid ~= nil and vim.api.nvim_win_is_valid(state.winid)
+    end
+    if force_open_neotree or neotree_open then
+      require("neo-tree.command").execute({
+        action = "show",
+        source = "filesystem",
+        dir = root_norm,
+        reveal_file = filepath,
+        reveal_force_cwd = true,
+      })
+    end
+  end)
+end
+
+vim.api.nvim_create_autocmd("BufEnter", {
+  group = vim.api.nvim_create_augroup("UserProjectRoot", { clear = true }),
+  callback = function(ev)
+    if vim.bo[ev.buf].buftype ~= "" then return end
+    local filepath = vim.fs.normalize(vim.api.nvim_buf_get_name(ev.buf))
+    sync_project_root(filepath, false)
+  end,
+})
 
 local function find_in_projects(opts)
   opts = opts or {}
@@ -364,15 +419,9 @@ local function find_in_projects(opts)
   opts.confirm = function(picker, item)
     picker:close()
     if not item then return end
-    local filepath = opts.cwd .. "/" .. item.file
-    local root = vim.fs.root(filepath, is_project_marker)
-    if root then
-      vim.cmd("cd " .. vim.fn.fnameescape(root))
-      vim.cmd("edit " .. vim.fn.fnameescape(filepath))
-      pcall(vim.cmd, "Neotree dir=" .. vim.fn.fnameescape(root))
-      return
-    end
+    local filepath = vim.fs.normalize(opts.cwd .. "/" .. item.file)
     vim.cmd("edit " .. vim.fn.fnameescape(filepath))
+    sync_project_root(filepath, true)
   end
   Snacks.picker.files(opts)
 end
