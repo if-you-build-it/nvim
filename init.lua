@@ -76,6 +76,22 @@ vim.api.nvim_create_autocmd({ "BufLeave", "FocusLost" }, {
   end,
 })
 
+vim.api.nvim_create_autocmd("FileChangedShell", {
+  group = user_augroup,
+  callback = function(ev)
+    if vim.v.fcs_reason == "deleted" and not vim.bo[ev.buf].modified then
+      vim.schedule(function()
+        if vim.api.nvim_buf_is_valid(ev.buf) and not vim.bo[ev.buf].modified
+          and not vim.uv.fs_stat(vim.api.nvim_buf_get_name(ev.buf)) then
+          Snacks.bufdelete(ev.buf)
+        end
+      end)
+    else
+      vim.v.fcs_choice = "ask"
+    end
+  end,
+})
+
 vim.api.nvim_create_autocmd("TextYankPost", {
   group = user_augroup,
   callback = function()
