@@ -1,42 +1,57 @@
 set NERDTree
 set showmode
-set scrolloff=10
+set scrolloff=5
 set ignorecase smartcase
 
 let mapleader = " "
-:map <leader>gd <Action>(GotoDeclaration)
-:map <leader>gi <Action>(ReSharperGotoImplementation)
-:map <leader>gt <Action>(ActivateTerminalToolWindow)
-:map <leader>gu <Action>(ShowUsages)
-:map <leader>gm <Action>(ShowIntentionActions)
 
-:map <leader>ie <Action>(ShowErrorDescription)
-:map <leader>id <Action>(QuickJavaDoc)
+" --- Navigation & LSP (aligned with Neovim) ---
+nmap gd <Action>(GotoDeclaration)
+nmap gri <Action>(ReSharperGotoImplementation)
+nmap grr <Action>(ShowUsages)
+nmap grt <Action>(GotoTypeDeclaration)
+nmap gra <Action>(ShowIntentionActions)
+nmap grn <Action>(RenameElement)
+nmap gO <Action>(FileStructurePopup)
+nmap <leader>ci <Action>(CallHierarchy)
 
-:noremap U <c-r>
-:noremap Y y$
-:noremap L $
-:noremap H ^
-:noremap J 5j
-:noremap K 5k
-:map <leader>p "0p
-:map <leader>P "0P
-:vmap y ygv<Esc>
+nmap <leader>id <Action>(QuickJavaDoc)
+nmap <leader>ie <Action>(ShowErrorDescription)
+nmap <leader>ge <Action>(GotoNextError)
 
-:map <leader>ff <Action>(GotoFile)
-:map <leader>fs <Action>(Switcher)
+" --- Pure vim mappings ---
+nnoremap U <C-r>
+nnoremap L $
+xnoremap L $
+nnoremap H ^
+xnoremap H ^
+nnoremap J 5j
+xnoremap J 5j
+nnoremap K 5k
+xnoremap K 5k
+nnoremap <leader>p "0p
+xnoremap <leader>p "0p
+nnoremap <leader>P "0P
+xnoremap <leader>P "0P
+xnoremap y ygv<Esc>
+xnoremap <leader>c "+y
 
-:map <leader>e <Action>(GotoNextError)
-:map <leader>b <Action>(ToggleLineBreakpoint)
-:map <leader>d <Action>(Debug)
+" --- Files, search & terminal ---
+nmap <leader>e :NERDTreeFind<CR>
+nmap <leader>ff <Action>(GotoFile)
+nmap <leader>fg <Action>(FindInPath)
+nmap <leader>fs <Action>(Switcher)
+nmap <leader>gt <Action>(ActivateTerminalToolWindow)
 
-:map <leader>rn <Action>(RenameElement)
+" --- Tests & debugging ---
+nmap <leader>tr <Action>(RiderUnitTestRunContextAction)
+nmap <leader>td <Action>(RiderUnitTestDebugContextAction)
+nmap <leader>b <Action>(ToggleLineBreakpoint)
+nmap <leader>dd <Action>(Debug)
 
-:map <leader>tr <Action>(RiderUnitTestRunContextAction)
-:map <leader>td <Action>(RiderUnitTestDebugContextAction)
-
+" --- Plugins ---
 Plug 'easymotion/vim-easymotion'
-:map s <Plug>(easymotion-bd-f)
+nmap s <Plug>(easymotion-bd-f)
 
 Plug 'terryma/vim-multiple-cursors'
 map mc <A-n>
@@ -45,7 +60,6 @@ map mp <A-p>
 
 Plug 'tpope/vim-surround'
 Plug 'machakann/vim-highlightedyank'
-
 let g:highlightedyank_highlight_duration = 100
 
 let g:NERDTreeMapActivateNode='l'
