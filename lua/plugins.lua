@@ -263,6 +263,9 @@ require("lazy").setup({
     config = function()
       require("easy-dotnet").setup({
         picker = "snacks",
+        lsp = {
+          restart_roslyn_on_branch_change = true,
+        },
         auto_bootstrap_namespace = {
           type = "file_scoped",
           enabled = true,
@@ -331,6 +334,8 @@ end, { desc = "Reveal in Neo-tree" })
 -- Snacks picker
 local noise_excludes = {
   "**/tests/**",
+  "**/*Tests/**",
+  "**/*Test/**",
   "**/*_test.rs",
   "**/benches/**",
   "**/mock_*",
@@ -350,8 +355,8 @@ vim.keymap.set("n", "<leader>fG", function()
   Snacks.picker.grep({ exclude = noise_excludes })
 end, { desc = "Live grep (no tests/mocks)" })
 
-local function is_repo_or_sln_marker(name)
-  return name == ".git" or name:match("%.slnx?$") ~= nil
+local function is_sln_marker(name)
+  return name:match("%.slnx?$") ~= nil
 end
 
 local project_fallback_markers = {
@@ -366,7 +371,8 @@ local function is_project_fallback_marker(name)
 end
 
 local function find_project_root(filepath)
-  return vim.fs.root(filepath, is_repo_or_sln_marker)
+  return vim.fs.root(filepath, ".git")
+    or vim.fs.root(filepath, is_sln_marker)
     or vim.fs.root(filepath, is_project_fallback_marker)
 end
 

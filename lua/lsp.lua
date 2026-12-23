@@ -41,7 +41,7 @@ vim.diagnostic.config({
 })
 
 -- --- LSP keymaps (set when a client attaches to a buffer) ---
-local noise_patterns = { "/tests/", "_test%.rs$", "/benches/", "/mock_", "/mocks/", "/mock/" }
+local noise_patterns = { "/tests/", "Tests?/", "_test%.rs$", "/benches/", "/mock_", "/mocks/", "/mock/" }
 
 local function noise_filter(item)
   for _, pat in ipairs(noise_patterns) do

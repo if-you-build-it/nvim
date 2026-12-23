@@ -134,10 +134,6 @@ vim.keymap.set("n", "<leader>gg", function()
   lazygit_term:toggle()
 end, { desc = "LazyGit" })
 
--- --- Debugger (requires nvim-dap plugin) ---
--- vim.keymap.set("n", "<leader>b", function() require("dap").toggle_breakpoint() end)
--- vim.keymap.set("n", "<leader>d", function() require("dap").continue() end)
-
 -- --- Load modules ---
 require("plugins")
 require("lsp")
