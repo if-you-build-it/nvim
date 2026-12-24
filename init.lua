@@ -121,6 +121,28 @@ vim.keymap.set("n", "<Esc>", function()
     vim.cmd("nohlsearch")
   end
 end, { silent = true, desc = "Close LSP floats or clear search highlight" })
+vim.keymap.set("n", "ZR", function()
+  local had_tree = false
+  if package.loaded["neo-tree.sources.manager"] then
+    local state = require("neo-tree.sources.manager").get_state("filesystem")
+    had_tree = state ~= nil and state.winid ~= nil and vim.api.nvim_win_is_valid(state.winid)
+  end
+
+  local file = vim.bo.buftype == "" and vim.api.nvim_buf_get_name(0) or ""
+  local pos = vim.api.nvim_win_get_cursor(0)
+  local body = {
+    ("vim.cmd.cd(%q)"):format(vim.fn.getcwd()),
+    'if vim.bo.buftype ~= "" then for _, w in ipairs(vim.api.nvim_list_wins()) do if vim.bo[vim.api.nvim_win_get_buf(w)].buftype == "" then vim.api.nvim_set_current_win(w); break end end end',
+  }
+  if file ~= "" then
+    table.insert(body, ("vim.cmd.edit(%q)"):format(file))
+    table.insert(body, ("pcall(vim.api.nvim_win_set_cursor, 0, {%d, %d})"):format(pos[1], pos[2]))
+  end
+  table.insert(body, had_tree and 'pcall(vim.cmd, "Neotree show")' or 'pcall(vim.cmd, "Neotree close")')
+
+  vim.cmd("silent! wall")
+  vim.cmd("restart! +qall! lua vim.schedule(function() " .. table.concat(body, "; ") .. " end)")
+end, { desc = "Restart Neovim on current file" })
 
 -- --- Diffview ---
 vim.keymap.set("n", "<leader>dv", "<cmd>DiffviewOpen<cr>", { desc = "Diffview open" })
