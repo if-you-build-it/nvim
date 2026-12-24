@@ -69,9 +69,9 @@ vim.keymap.set("n", "<leader>tr", function()
     vim.cmd("silent! write")
   end
 
-  local filepath = vim.api.nvim_buf_get_name(bufnr)
+  local filepath = vim.fs.normalize(vim.api.nvim_buf_get_name(bufnr))
   local cargo_toml = vim.fs.find("Cargo.toml", { path = vim.fs.dirname(filepath), upward = true })[1]
-  local crate_dir = cargo_toml and vim.fs.dirname(cargo_toml) or vim.fn.getcwd()
+  local crate_dir = vim.fs.normalize(cargo_toml and vim.fs.dirname(cargo_toml) or vim.fn.getcwd())
 
   local parts = { "cargo", "test" }
   local rel = filepath:sub(#crate_dir + 2)

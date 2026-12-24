@@ -44,8 +44,10 @@ vim.diagnostic.config({
 local noise_patterns = { "/tests/", "Tests?/", "_test%.rs$", "/benches/", "/mock_", "/mocks/", "/mock/" }
 
 local function noise_filter(item)
+  if not item.file then return item end
+  local path = item.file:gsub("\\", "/")
   for _, pat in ipairs(noise_patterns) do
-    if item.file and item.file:find(pat) then return false end
+    if path:find(pat) then return false end
   end
   return item
 end
