@@ -334,9 +334,12 @@ end, { desc = "Reveal in Neo-tree" })
 
 -- Snacks picker
 local noise_excludes = {
+  "**/test/**",
   "**/tests/**",
-  "**/*Tests/**",
   "**/*Test/**",
+  "**/*Tests/**",
+  "**/*Test.*/**",
+  "**/*Tests.*/**",
   "**/*_test.rs",
   "**/benches/**",
   "**/mock_*",
@@ -344,12 +347,30 @@ local noise_excludes = {
   "**/mock/**",
 }
 
-vim.keymap.set("n", "<leader>ff", function() Snacks.picker.smart() end, { desc = "Smart find files" })
+vim.keymap.set("n", "<leader>ff", function()
+  Snacks.picker.files({ matcher = { frecency = true, sort_empty = true } })
+end, { desc = "Find files" })
 vim.keymap.set("n", "<leader>fF", function()
-  Snacks.picker.smart({ exclude = noise_excludes })
-end, { desc = "Smart find files (no tests/mocks)" })
+  Snacks.picker.files({ exclude = noise_excludes, matcher = { frecency = true, sort_empty = true } })
+end, { desc = "Find files (no tests/mocks)" })
 vim.keymap.set("n", "<leader>fs", function()
-  Snacks.picker.buffers({ current = false })
+  local alt = vim.fn.bufnr("#")
+  Snacks.picker.buffers({
+    current = false,
+    finder = function(opts, ctx)
+      local items = require("snacks.picker.source.buffers").buffers(opts, ctx)
+      table.sort(items, function(a, b)
+        if a.buf == b.buf then return false end
+        if a.buf == alt then return true end
+        if b.buf == alt then return false end
+        if a.info.lastused ~= b.info.lastused then
+          return a.info.lastused > b.info.lastused
+        end
+        return a.buf > b.buf
+      end)
+      return items
+    end,
+  })
 end, { desc = "Find buffers" })
 vim.keymap.set("n", "<leader>fg", function() Snacks.picker.grep() end, { desc = "Live grep" })
 vim.keymap.set("n", "<leader>fG", function()

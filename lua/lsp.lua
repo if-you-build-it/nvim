@@ -41,7 +41,7 @@ vim.diagnostic.config({
 })
 
 -- --- LSP keymaps (set when a client attaches to a buffer) ---
-local noise_patterns = { "/tests/", "Tests?/", "_test%.rs$", "/benches/", "/mock_", "/mocks/", "/mock/" }
+local noise_patterns = { "/tests?/", "Tests?/", "Tests?%.[^/]*/", "_test%.rs$", "/benches/", "/mock_", "/mocks/", "/mock/" }
 
 local function noise_filter(item)
   if not item.file then return item end
@@ -64,10 +64,10 @@ vim.api.nvim_create_autocmd("LspAttach", {
     map("grr", function() Snacks.picker.lsp_references() end, "LSP references")
     map("gri", function() Snacks.picker.lsp_implementations() end, "LSP implementations")
     map("grt", function() Snacks.picker.lsp_type_definitions() end, "LSP type definitions")
-    map("<leader>grr", function()
+    map("grR", function()
       Snacks.picker.lsp_references({ transform = noise_filter })
     end, "LSP references (no tests/mocks)")
-    map("<leader>gri", function()
+    map("grI", function()
       Snacks.picker.lsp_implementations({ transform = noise_filter })
     end, "LSP implementations (no tests/mocks)")
     map("<leader>id", vim.lsp.buf.hover, "LSP hover")
