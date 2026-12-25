@@ -41,45 +41,21 @@ require("lazy").setup({
     end,
   },
 
-  -- File explorer
-  {
-    "nvim-neo-tree/neo-tree.nvim",
-    branch = "v3.x",
-    dependencies = {
-      "nvim-lua/plenary.nvim",
-      "nvim-tree/nvim-web-devicons",
-      "MunifTanjim/nui.nvim",
-    },
-    config = function()
-      require("neo-tree").setup({
-        filesystem = {
-          follow_current_file = { enabled = true },
-          use_libuv_file_watcher = true,
-          hijack_netrw_behavior = "open_default",
-          filtered_items = {
-            visible = true,
-            hide_dotfiles = false,
-            hide_gitignored = false,
-          },
-        },
-        window = {
-          mappings = {
-            ["l"] = "open",
-            ["h"] = "close_node",
-          },
-        },
-      })
-    end,
-  },
-
-  -- Fuzzy finder
+  -- File explorer & fuzzy finder
   {
     "folke/snacks.nvim",
     priority = 1000,
     lazy = false,
     opts = {
+      explorer = {
+        replace_netrw = true,
+      },
       picker = {
         sources = {
+          explorer = {
+            hidden = true,
+            ignored = true,
+          },
           files = { hidden = true },
           smart = { hidden = true },
           grep = { hidden = true },
@@ -324,13 +300,15 @@ require("lazy").setup({
 -- --- Plugin keymaps and config ---
 
 vim.keymap.set("n", "<leader>e", function()
-  require("neo-tree.command").execute({
-    action = "focus",
-    source = "filesystem",
-    reveal = true,
-    reveal_force_cwd = true,
-  })
-end, { desc = "Reveal in Neo-tree" })
+  local explorer = Snacks.picker.get({ source = "explorer" })[1]
+  if explorer and explorer:is_focused() then
+    return
+  end
+  explorer = Snacks.explorer.reveal()
+  if explorer then
+    explorer:focus("list")
+  end
+end, { desc = "Reveal in explorer" })
 
 -- Snacks picker
 local noise_excludes = {
@@ -400,7 +378,7 @@ end
 
 local projects_dir = vim.fs.normalize(vim.fn.expand("~/Projects")) .. "/"
 
-local function sync_project_root(filepath, force_open_neotree)
+local function sync_project_root(filepath, force_open_explorer)
   if filepath == "" or filepath:sub(1, #projects_dir) ~= projects_dir then
     return
   end
@@ -409,25 +387,20 @@ local function sync_project_root(filepath, force_open_neotree)
 
   local cwd = vim.fs.normalize(vim.fn.getcwd())
   local root_norm = vim.fs.normalize(root)
-  if cwd == root_norm and not force_open_neotree then
+  if cwd == root_norm and not force_open_explorer then
     return
   end
 
   vim.cmd("cd " .. vim.fn.fnameescape(root_norm))
   vim.schedule(function()
-    local neotree_open = false
-    if package.loaded["neo-tree.sources.manager"] then
-      local state = require("neo-tree.sources.manager").get_state("filesystem")
-      neotree_open = state ~= nil and state.winid ~= nil and vim.api.nvim_win_is_valid(state.winid)
-    end
-    if force_open_neotree or neotree_open then
-      require("neo-tree.command").execute({
-        action = "show",
-        source = "filesystem",
-        dir = root_norm,
-        reveal_file = filepath,
-        reveal_force_cwd = true,
-      })
+    local explorer = Snacks.picker.get({ source = "explorer" })[1]
+    if explorer then
+      if explorer:cwd() ~= root_norm then
+        explorer:set_cwd(root_norm)
+      end
+      Snacks.explorer.reveal({ file = filepath })
+    elseif force_open_explorer then
+      Snacks.explorer.open({ cwd = root_norm, enter = false })
     end
   end)
 end

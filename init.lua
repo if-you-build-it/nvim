@@ -122,11 +122,7 @@ vim.keymap.set("n", "<Esc>", function()
   end
 end, { silent = true, desc = "Close LSP floats or clear search highlight" })
 vim.keymap.set("n", "ZR", function()
-  local had_tree = false
-  if package.loaded["neo-tree.sources.manager"] then
-    local state = require("neo-tree.sources.manager").get_state("filesystem")
-    had_tree = state ~= nil and state.winid ~= nil and vim.api.nvim_win_is_valid(state.winid)
-  end
+  local had_tree = #Snacks.picker.get({ source = "explorer" }) > 0
 
   local file = vim.bo.buftype == "" and vim.api.nvim_buf_get_name(0) or ""
   local pos = vim.api.nvim_win_get_cursor(0)
@@ -138,7 +134,11 @@ vim.keymap.set("n", "ZR", function()
     table.insert(body, ("vim.cmd.edit(%q)"):format(file))
     table.insert(body, ("pcall(vim.api.nvim_win_set_cursor, 0, {%d, %d})"):format(pos[1], pos[2]))
   end
-  table.insert(body, had_tree and 'pcall(vim.cmd, "Neotree show")' or 'pcall(vim.cmd, "Neotree close")')
+  if had_tree then
+    table.insert(body, "pcall(function() Snacks.explorer.open({ enter = false }) end)")
+  else
+    table.insert(body, 'pcall(function() for _, p in ipairs(Snacks.picker.get({ source = "explorer" })) do p:close() end end)')
+  end
 
   vim.cmd("silent! wall")
   vim.cmd("restart! +qall! lua vim.schedule(function() " .. table.concat(body, "; ") .. " end)")
