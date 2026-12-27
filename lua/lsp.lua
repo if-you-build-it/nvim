@@ -8,26 +8,6 @@ if ok_cmp_lsp then
   })
 end
 
--- Rust (rust-analyzer)
--- Install: rustup component add rust-analyzer (or: brew install rust-analyzer)
-vim.lsp.config("rust_analyzer", {
-  settings = {
-    ["rust-analyzer"] = {
-      cargo = {
-        allFeatures = true,
-      },
-      check = {
-        command = "clippy",
-      },
-      procMacro = {
-        enable = true,
-      },
-    },
-  },
-})
-
-vim.lsp.enable("rust_analyzer")
-
 -- TypeScript / JavaScript (ts_ls)
 -- Install: npm install -g typescript typescript-language-server
 vim.lsp.enable("ts_ls")
@@ -80,16 +60,5 @@ vim.api.nvim_create_autocmd("LspAttach", {
         end,
       })
     end, "Next diagnostic")
-  end,
-})
-
--- --- Format on save (rustfmt via rust-analyzer) ---
-vim.api.nvim_create_autocmd("BufWritePre", {
-  group = vim.api.nvim_create_augroup("UserLspFormat", { clear = true }),
-  pattern = "*.rs",
-  callback = function(args)
-    local client = vim.lsp.get_clients({ bufnr = args.buf, name = "rust_analyzer" })[1]
-    if not client then return end
-    vim.lsp.buf.format({ bufnr = args.buf, async = false })
   end,
 })
