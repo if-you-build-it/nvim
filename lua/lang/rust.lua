@@ -112,13 +112,14 @@ local function run_rust_test(bufnr)
   test_state.term:open()
 end
 
+local keys = require("keymaps").keys
 local rust_augroup = vim.api.nvim_create_augroup("UserLangRust", { clear = true })
 
 vim.api.nvim_create_autocmd("FileType", {
   group = rust_augroup,
   pattern = "rust",
   callback = function(ev)
-    vim.keymap.set("n", "<leader>tr", function()
+    vim.keymap.set("n", keys.test_run, function()
       run_rust_test(ev.buf)
     end, { buffer = ev.buf, desc = "Run Rust test under cursor" })
   end,
@@ -172,8 +173,8 @@ return {
               local map = function(lhs, rhs, desc)
                 vim.keymap.set("n", lhs, rhs, { buffer = bufnr, desc = desc })
               end
-              map("<leader>tR", function() vim.cmd.RustLsp("testables") end, "Rust testables")
-              map("<leader>td", function() vim.cmd.RustLsp("debug") end, "Rust debug under cursor")
+              map(keys.test_all, function() vim.cmd.RustLsp("testables") end, "Rust testables")
+              map(keys.test_debug, function() vim.cmd.RustLsp("debug") end, "Rust debug under cursor")
               map("<leader>re", function() vim.cmd.RustLsp("renderDiagnostic") end, "Rust render diagnostic")
               map("<leader>rx", function() vim.cmd.RustLsp("explainError") end, "Rust explain error")
               map("<leader>rm", function() vim.cmd.RustLsp("expandMacro") end, "Rust expand macro")
