@@ -21,6 +21,16 @@ vim.keymap.set({ "n", "x" }, "<leader>P", '"0P')
 vim.keymap.set("x", "y", "ygv<Esc>")
 vim.keymap.set("x", "<leader>c", '"+y')
 
+local function copy_path(modifier)
+  local path = vim.fn.expand(modifier)
+  if path == "" then return end
+  vim.fn.setreg("+", path)
+  vim.notify("Copied: " .. path)
+end
+
+vim.keymap.set("n", "<leader>cp", function() copy_path("%") end, { desc = "Copy relative file path" })
+vim.keymap.set("n", "<leader>cP", function() copy_path("%:p") end, { desc = "Copy full file path" })
+
 vim.keymap.set("n", "<Esc>", function()
   local closed = false
   for _, win in ipairs(vim.api.nvim_list_wins()) do
