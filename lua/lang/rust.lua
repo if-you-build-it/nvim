@@ -144,13 +144,23 @@ return {
     init = function()
       vim.g.rustaceanvim = function()
         local cfg = require("rustaceanvim.config")
-        local ext_path = vim.fn.expand("~/.local/share/codelldb/extension/")
-        local codelldb_path = ext_path .. "adapter/codelldb"
-        local liblldb_path = ext_path .. "lldb/lib/liblldb.dylib"
+        local is_win = vim.fn.has("win32") == 1
+        local is_mac = vim.fn.has("mac") == 1
+        local codelldb_rel = is_win and "/adapter/codelldb.exe" or "/adapter/codelldb"
+        local liblldb_rel = is_win and "/lldb/bin/liblldb.dll"
+          or (is_mac and "/lldb/lib/liblldb.dylib" or "/lldb/lib/liblldb.so")
 
         local dap_cfg = {}
-        if vim.uv.fs_stat(codelldb_path) and vim.uv.fs_stat(liblldb_path) then
-          dap_cfg.adapter = cfg.get_codelldb_adapter(codelldb_path, liblldb_path)
+        for _, ext_path in ipairs({
+          vim.fn.stdpath("data") .. "/codelldb/extension",
+          vim.fn.expand("~/.local/share/codelldb/extension"),
+        }) do
+          local codelldb_path = vim.fs.normalize(ext_path .. codelldb_rel)
+          local liblldb_path = vim.fs.normalize(ext_path .. liblldb_rel)
+          if vim.uv.fs_stat(codelldb_path) and vim.uv.fs_stat(liblldb_path) then
+            dap_cfg.adapter = cfg.get_codelldb_adapter(codelldb_path, liblldb_path)
+            break
+          end
         end
 
         local capabilities = require("rustaceanvim.config.server").create_client_capabilities()
