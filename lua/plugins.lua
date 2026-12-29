@@ -55,6 +55,27 @@ require("lazy").setup({
           explorer = {
             hidden = true,
             ignored = true,
+            actions = {
+              focus_main = function(picker)
+                if picker.main and vim.api.nvim_win_is_valid(picker.main) then
+                  vim.api.nvim_set_current_win(picker.main)
+                else
+                  vim.cmd("wincmd p")
+                end
+              end,
+            },
+            win = {
+              list = {
+                keys = {
+                  ["<Esc>"] = "focus_main",
+                },
+              },
+              input = {
+                keys = {
+                  ["<Esc>"] = "focus_main",
+                },
+              },
+            },
           },
           files = { hidden = true },
           smart = { hidden = true },
