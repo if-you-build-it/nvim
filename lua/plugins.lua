@@ -25,11 +25,8 @@ require("lazy").setup({
           return {
             Visual = { bg = colors.lavender, fg = colors.crust, bold = true },
             VisualNOS = { bg = colors.lavender, fg = colors.crust, bold = true },
-            VM_Extend = { bg = colors.lavender, fg = colors.crust, bold = true },
-            VM_Cursor = { bg = colors.mauve, fg = colors.crust, bold = true },
-            VM_Insert = { bg = colors.lavender, fg = colors.crust },
-            VM_Mono = { bg = colors.peach, fg = colors.crust, bold = true },
-            MultiCursor = { link = "VM_Cursor" },
+            MCursor = { bg = colors.mauve, fg = colors.crust, bold = true },
+            MCursorVisual = { bg = colors.lavender, fg = colors.crust, bold = true },
             DiagnosticUnderlineError = { undercurl = true, sp = colors.red },
             DiagnosticUnderlineWarn = { undercurl = true, sp = colors.yellow },
             DiagnosticUnderlineInfo = { undercurl = true, sp = colors.sky },
@@ -87,21 +84,6 @@ require("lazy").setup({
 
   -- Surround
   "tpope/vim-surround",
-
-  -- Multiple cursors
-  {
-    "mg979/vim-visual-multi",
-    init = function()
-      vim.g.VM_show_warnings = 0
-      vim.g.VM_maps = {
-        ["Find Under"] = "mc",
-        ["Find Subword Under"] = "mc",
-        ["Find Operator"] = "",
-        ["Skip Region"] = "mx",
-        ["Remove Region"] = "mp",
-      }
-    end,
-  },
 
   -- Treesitter (syntax highlighting, code folding, text objects)
   {

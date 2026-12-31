@@ -31,7 +31,86 @@ end
 vim.keymap.set("n", "<leader>cp", function() copy_path("%") end, { desc = "Copy relative file path" })
 vim.keymap.set("n", "<leader>cP", function() copy_path("%:p") end, { desc = "Copy full file path" })
 
+-- --- Multicursors (native Neovim 0.13) ---
+local mc_ns = vim.api.nvim_create_namespace("nvim.multicursor")
+local mc_history = {}
+
+local function mc_add_and_next()
+  local buf = vim.api.nvim_get_current_buf()
+  local before = vim.api.nvim_win_get_cursor(0)
+  local ok = pcall(vim.cmd, "normal! n")
+  local after = vim.api.nvim_win_get_cursor(0)
+  if ok and (after[1] ~= before[1] or after[2] ~= before[2]) then
+    local id = vim.api.nvim_buf_set_extmark(buf, mc_ns, before[1] - 1, before[2], {})
+    mc_history[buf] = mc_history[buf] or {}
+    table.insert(mc_history[buf], id)
+  end
+end
+
+vim.keymap.set("n", "mc", function()
+  local buf = vim.api.nvim_get_current_buf()
+  if #vim.api.nvim_buf_get_extmarks(buf, mc_ns, 0, -1, { limit = 1 }) == 0 then
+    local word = vim.fn.expand("<cword>")
+    if word == "" then return end
+    local pat = "\\<" .. vim.fn.escape(word, "\\/") .. "\\>"
+    vim.fn.setreg("/", pat)
+    vim.o.hlsearch = true
+    local pos = vim.fn.searchpos(pat, "bcW")
+    if pos[1] > 0 then
+      vim.api.nvim_win_set_cursor(0, { pos[1], pos[2] - 1 })
+    end
+  end
+  mc_add_and_next()
+end, { desc = "Multicursor: add match and jump to next" })
+
+vim.keymap.set("x", "mc", function()
+  local p1, p2 = vim.fn.getpos("v"), vim.fn.getpos(".")
+  local lines = vim.fn.getregion(p1, p2, { type = vim.fn.mode() })
+  local text = table.concat(lines, "\n")
+  if text == "" then return end
+  local start_line, start_col = p1[2], p1[3]
+  if p2[2] < p1[2] or (p2[2] == p1[2] and p2[3] < p1[3]) then
+    start_line, start_col = p2[2], p2[3]
+  end
+  vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("<Esc>", true, false, true), "nx", false)
+  vim.fn.setreg("/", "\\V" .. vim.fn.escape(text, "\\/"):gsub("\n", "\\n"))
+  vim.o.hlsearch = true
+  vim.api.nvim_win_set_cursor(0, { start_line, start_col - 1 })
+  mc_add_and_next()
+end, { desc = "Multicursor: add visual match and jump to next" })
+
+vim.keymap.set("n", "mx", function()
+  pcall(vim.cmd, "normal! n")
+end, { desc = "Multicursor: skip match" })
+
+vim.keymap.set("n", "mp", function()
+  local buf = vim.api.nvim_get_current_buf()
+  local hist = mc_history[buf]
+  while hist and #hist > 0 do
+    local id = table.remove(hist)
+    local pos = vim.api.nvim_buf_get_extmark_by_id(buf, mc_ns, id, {})
+    if #pos > 0 then
+      vim.api.nvim_buf_del_extmark(buf, mc_ns, id)
+      vim.api.nvim_win_set_cursor(0, { pos[1] + 1, pos[2] })
+      return
+    end
+  end
+  local marks = vim.api.nvim_buf_get_extmarks(buf, mc_ns, 0, -1, {})
+  if #marks > 0 then
+    local last = marks[#marks]
+    vim.api.nvim_buf_del_extmark(buf, mc_ns, last[1])
+    vim.api.nvim_win_set_cursor(0, { last[2] + 1, last[3] })
+  end
+end, { desc = "Multicursor: remove last cursor" })
+
 vim.keymap.set("n", "<Esc>", function()
+  local buf = vim.api.nvim_get_current_buf()
+  if #vim.api.nvim_buf_get_extmarks(buf, mc_ns, 0, -1, { limit = 1 }) > 0 then
+    vim.api.nvim_buf_clear_namespace(buf, mc_ns, 0, -1)
+    mc_history[buf] = nil
+    vim.cmd("nohlsearch")
+    return
+  end
   local closed = false
   for _, win in ipairs(vim.api.nvim_list_wins()) do
     if vim.w[win].lsp_floating_bufnr ~= nil then
@@ -42,7 +121,7 @@ vim.keymap.set("n", "<Esc>", function()
   if not closed then
     vim.cmd("nohlsearch")
   end
-end, { silent = true, desc = "Close LSP floats or clear search highlight" })
+end, { silent = true, desc = "Clear multicursors, close LSP floats, or clear search highlight" })
 
 vim.keymap.set("n", "ZR", function()
   local had_tree = #Snacks.picker.get({ source = "explorer" }) > 0

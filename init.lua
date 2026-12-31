@@ -34,13 +34,15 @@ vim.api.nvim_create_autocmd("FileType", {
   end,
 })
 
+local mc_ns = vim.api.nvim_create_namespace("nvim.multicursor")
+
 local function auto_save(buf)
   if
     not vim.api.nvim_buf_is_valid(buf)
     or not vim.bo[buf].modified
     or not vim.bo[buf].modifiable
     or vim.bo[buf].readonly
-    or vim.b[buf].visual_multi
+    or #vim.api.nvim_buf_get_extmarks(buf, mc_ns, 0, -1, { limit = 1 }) > 0
     or vim.bo[buf].buftype ~= ""
     or vim.tbl_contains({ "gitcommit", "gitrebase" }, vim.bo[buf].filetype)
     or vim.api.nvim_buf_get_name(buf) == ""
