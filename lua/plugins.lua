@@ -183,8 +183,37 @@ require("lazy").setup({
     end,
   },
 
-  -- Git diff viewer
-  "sindrets/diffview.nvim",
+  -- Git diff & merge viewer (IntelliJ-style)
+  {
+    "CoreyKaylor/diffbandit.nvim",
+    cmd = { "DiffBandit", "DiffBanditLaunch" },
+    opts = {
+      actions = {
+        keys = {
+          toggle_stage = "<CR>", -- avoid clashing with <Space> leader
+        },
+      },
+      git = {
+        log_keys = {
+          focus_dock = "gl", -- avoid clashing with L ($)
+        },
+        panel = {
+          keys = {
+            toggle_stage = "s", -- avoid clashing with <Space> leader (<CR> focuses diff)
+            toggle_amend = "A",
+            scroll_diff_down = "<C-d>", -- avoid clashing with J (5j)
+            scroll_diff_up = "<C-u>", -- avoid clashing with K (5k)
+            open_log = "gl", -- avoid clashing with L ($)
+          },
+        },
+      },
+      folder = {
+        keys = {
+          toggle_expand = "<Tab>", -- avoid clashing with <Space> leader
+        },
+      },
+    },
+  },
 
   -- Git signs in gutter
   {

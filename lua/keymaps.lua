@@ -325,28 +325,18 @@ vim.api.nvim_create_autocmd("LspAttach", {
 vim.keymap.set("n", "<leader>ci", "<cmd>Telescope hierarchy incoming_calls<cr>", { desc = "Incoming calls" })
 vim.keymap.set("n", "<leader>co", "<cmd>Telescope hierarchy outgoing_calls<cr>", { desc = "Outgoing calls" })
 
--- --- Git & Diffview ---
-vim.keymap.set("n", "<leader>dv", "<cmd>DiffviewOpen<cr>", { desc = "Diffview open" })
-vim.keymap.set("n", "<leader>dc", "<cmd>DiffviewClose<cr>", { desc = "Diffview close" })
-vim.keymap.set("n", "<leader>dh", "<cmd>DiffviewFileHistory %<cr>", { desc = "Diffview file history" })
-
-local lazygit_term
+-- --- Git (DiffBandit) ---
 vim.keymap.set("n", "<leader>gg", function()
-  if not lazygit_term then
-    local Terminal = require("toggleterm.terminal").Terminal
-    lazygit_term = Terminal:new({
-      cmd = "lazygit",
-      hidden = true,
-      direction = "float",
-      float_opts = {
-        width = function() return vim.o.columns end,
-        height = function() return vim.o.lines end,
-        border = "none",
-      },
-    })
+  local db = require("diffbandit")
+  if db.is_running({ tab = 0, panel = true }) then
+    db.close()
+    return
   end
-  lazygit_term:toggle()
-end, { desc = "LazyGit" })
+  local ok, err = db.git_panel()
+  if not ok and err then
+    vim.notify(tostring(err), vim.log.levels.INFO, { title = "DiffBandit" })
+  end
+end, { desc = "Toggle DiffBandit" })
 
 -- --- Terminal ---
 vim.keymap.set({ "n", "t" }, "<leader>gt", "<cmd>ToggleTerm<cr>", { desc = "Toggle terminal" })
