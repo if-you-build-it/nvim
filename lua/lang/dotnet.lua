@@ -3,12 +3,53 @@
 local keys = require("keymaps").keys
 local dotnet_augroup = vim.api.nvim_create_augroup("UserLangDotnet", { clear = true })
 
+local function refresh_roslyn_diagnostics(client, bufnr)
+  if not vim.api.nvim_buf_is_valid(bufnr) or not vim.api.nvim_buf_is_loaded(bufnr) then
+    return
+  end
+  if vim.bo[bufnr].buftype ~= "" then
+    return
+  end
+  local method = vim.lsp.protocol.Methods.textDocument_diagnostic
+  client:_provider_foreach(method, function(cap)
+    client:request(method, {
+      identifier = cap.identifier,
+      textDocument = vim.lsp.util.make_text_document_params(bufnr),
+    }, nil, bufnr)
+  end)
+end
+
 vim.api.nvim_create_autocmd("FileType", {
   group = dotnet_augroup,
   pattern = "cs",
   callback = function(ev)
     vim.keymap.set("n", "<leader>tt", "<cmd>Dotnet testrunner<cr>", { buffer = ev.buf, desc = ".NET test runner" })
     vim.keymap.set("n", "<leader>dn", "<cmd>Dotnet<cr>", { buffer = ev.buf, desc = ".NET command picker" })
+  end,
+})
+
+-- Re-pull Roslyn diagnostics across files (Neovim 0.13 only re-pulls the edited buffer)
+vim.api.nvim_create_autocmd("BufEnter", {
+  group = dotnet_augroup,
+  pattern = "*.cs",
+  callback = function(ev)
+    for _, client in ipairs(vim.lsp.get_clients({ bufnr = ev.buf, name = "easy_dotnet" })) do
+      refresh_roslyn_diagnostics(client, ev.buf)
+    end
+  end,
+})
+
+vim.api.nvim_create_autocmd("BufWritePost", {
+  group = dotnet_augroup,
+  pattern = "*.cs",
+  callback = function(ev)
+    for _, client in ipairs(vim.lsp.get_clients({ bufnr = ev.buf, name = "easy_dotnet" })) do
+      for buf, _ in pairs(client.attached_buffers) do
+        if buf ~= ev.buf then
+          refresh_roslyn_diagnostics(client, buf)
+        end
+      end
+    end
   end,
 })
 
